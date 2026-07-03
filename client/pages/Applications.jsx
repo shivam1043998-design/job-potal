@@ -3,11 +3,56 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { assets, jobsApplied } from "../src/assets/assets";
 import moment from "moment";
+import { useContext } from "react";
+import { AppContext } from "../context/App.Context";
+import { useUser , useAuth } from "@clerk/clerk-react";
+import axios from "axios";
+import { toast } from "react-toastify";
+import { useEffect } from "react";
 
 const Applications = () => {
+  const {user} = useUser()
+  const {getToken} = useAuth()
+
   const [isEdit, setIsEdit] = useState(false);
   const [resume, setResume] = useState(null);
 
+  const {backendUrl , userData , userApplications , fetchUserData , fetchUserApplications} = useContext(AppContext)
+
+  const  updateResume = async () => {
+
+    try {
+      const formData =  new FormData()
+      formData.append('resume' , resume)
+
+      const token = await getToken()
+
+      const  {data} = await axios.post(backendUrl + '/api/users/update-resume' , 
+        formData ,
+        {headers:{Authorization: `Bearer ${token}`}}
+      )
+
+      if(data.success){
+        toast.success(data.message)
+        await fetchUserData()
+      } else{
+        toast.error(data.message)
+      }
+
+    } catch (error) {
+      toast.error(error.message)
+    }
+    setIsEdit(false)
+    setResume(null)
+  }
+
+  useEffect(()=>{
+    if(user){
+      fetchUserApplications()
+    }
+  },[user])
+
+  
   return (
     <>
       <Navbar />
@@ -27,10 +72,10 @@ const Applications = () => {
                 <p className="text-gray-500 mt-1 text-sm">
                   Upload and manage your latest professional resume
                 </p>
-              </div>
+              </div>  
 
               <div className="flex flex-wrap gap-3">
-                {isEdit ? (
+                {isEdit || userData && userData.resume ===  "" ? (
                   <>
                     <label
                       htmlFor="resumeUpload"
@@ -56,7 +101,7 @@ const Applications = () => {
                     </label>
 
                     <button
-                      onClick={() => setIsEdit(false)}
+                      onClick={updateResume}
                       className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-5 py-2.5 rounded-lg font-medium shadow-md hover:scale-105 transition-all duration-300"
                     >
                       Save Resume
@@ -65,7 +110,8 @@ const Applications = () => {
                 ) : (
                   <>
                     <a
-                      href=""
+                    target="_blank"
+                      href={userData.resume}
                       className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium shadow-md hover:scale-105 transition-all duration-300"
                     >
                       View Resume
@@ -115,7 +161,7 @@ const Applications = () => {
                 </thead>
 
                 <tbody>
-                  {jobsApplied.map((job, index) => (
+                  {userApplications.map((job, index) => (
                     <tr
                       key={index}
                       className="border-t border-gray-100 hover:bg-blue-50/30 transition"
@@ -124,25 +170,25 @@ const Applications = () => {
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-white rounded-lg border border-gray-200 flex items-center justify-center">
                             <img
-                              src={job.logo}
+                              src={job.companyId.image}
                               alt=""
                               className="w-6 h-6 object-contain"
                             />
                           </div>
 
                           <span className="font-medium text-gray-800">
-                            {job.company}
+                            {job.companyId.name}
                           </span>
                         </div>
                       </td>
 
                       <td className="px-5 py-4 text-gray-700 font-medium">
-                        {job.title}
+                        {job.jobId.title}
                       </td>
 
                       <td className="px-5 py-4">
                         <span className="px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-medium">
-                          {job.location}
+                          {job.jobId. location}
                         </span>
                       </td>
 

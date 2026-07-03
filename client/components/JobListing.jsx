@@ -11,7 +11,7 @@ const JobListing = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedLocations, setSelectedLocations] = useState([]);
-  const [filteredJobs, setFilteredJobs] = useState(jobs || []);
+  const [filteredJobs, setFilteredJobs] = useState([]);
 
   const handleCategoryChange = (category) => {
     setSelectedCategories((prev) =>
@@ -44,13 +44,13 @@ const JobListing = () => {
       );
     }
 
-    if (searchFilter.title) {
+    if (searchFilter.title?.trim()) {
       matchedJobs = matchedJobs.filter((job) =>
         job.title.toLowerCase().includes(searchFilter.title.toLowerCase())
       );
     }
 
-    if (searchFilter.location) {
+    if (searchFilter.location?.trim()) {
       matchedJobs = matchedJobs.filter((job) =>
         job.location.toLowerCase().includes(searchFilter.location.toLowerCase())
       );
@@ -180,7 +180,7 @@ const JobListing = () => {
             </a>
 
             {Array.from({ length: totalPages }).map((_, index) => (
-              <a key={index} href="#job-list" key={index}>
+              <a key={index} href="#job-list">
                 <button
                   onClick={() => setCurrentPage(index + 1)}
                   className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded ${
@@ -194,7 +194,7 @@ const JobListing = () => {
               </a>
             ))}
 
-            <a  href="#job-list">
+            <a href="#job-list">
               <img
                 onClick={() =>
                   setCurrentPage(Math.min(currentPage + 1, totalPages))

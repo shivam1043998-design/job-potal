@@ -1,79 +1,130 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { assets } from "../src/assets/assets";
+import { useContext, useEffect } from "react";
+import { AppContext } from "../context/App.Context";
 
 const Dashboard = () => {
-const navigate = useNavigate()
+  const navigate = useNavigate();
+  const { companyData, setCompanyData, setCompanyToken } =
+    useContext(AppContext);
+
+  const logout = () => {
+    setCompanyToken(null);
+    localStorage.removeItem("companyToken");
+    setCompanyData(null);
+    navigate("/");
+  };
+
+  useEffect(() => {
+    if (companyData) {
+      navigate("/dashboard/manage-jobs");
+    }
+  }, [companyData]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-      
-      {/* Navbar for Recruiter Panel */}
-      <div className="sticky top-0 z-50 backdrop-blur-xl bg-white/80 border-b border-gray-200 shadow-lg">
-        <div className="px-6 lg:px-10 py-4 flex justify-between items-center">
-          
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 overflow-x-hidden">
+      {/* Navbar */}
+      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200 shadow-sm">
+        <div className="h-20 px-5 lg:px-10 flex justify-between items-center">
           <img
-            onClick={e => navigate('/')}
-            className="max-sm:w-32 w-40 cursor-pointer transition-transform duration-300 hover:scale-105"
+            onClick={() => navigate("/")}
+            className="w-36 sm:w-40 cursor-pointer transition-transform duration-300 hover:scale-105"
             src={assets.logo}
-            alt=""
+            alt="Logo"
           />
 
-          <div className="flex items-center gap-4">
-            <p className="max-sm:hidden text-gray-700 font-medium">
-              Welcome, <span className="text-blue-600 font-semibold">ShivamGupta</span>
-            </p>
+          {companyData && (
+            <div className="flex items-center gap-4">
+              <p className="max-sm:hidden text-slate-600 font-medium">
+                Welcome,{" "}
+                <span className="text-indigo-600 font-bold">
+                  {companyData.name}
+                </span>
+              </p>
 
-            <div className="relative group">
-              <div className="relative">
+              <div className="relative group">
                 <img
-                  className="w-10 h-10 border-2 border-blue-200 rounded-full shadow-md cursor-pointer object-cover transition-all duration-300 group-hover:border-blue-500 group-hover:shadow-lg"
-                  src={assets.company_icon}
-                  alt=""
+                  className="w-11 h-11 rounded-full border-2 border-indigo-200 shadow-md cursor-pointer object-cover transition-all duration-300 group-hover:border-indigo-500"
+                  src={companyData.image}
+                  alt="Company"
                 />
 
                 <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>
-              </div>
 
-              <div className="absolute hidden group-hover:block top-0 right-0 z-20 pt-14">
-                <ul className="list-none m-0 p-2 min-w-[150px] bg-white rounded-xl border border-gray-200 shadow-2xl overflow-hidden">
-                  <li className="py-2 px-3 text-gray-700 hover:bg-red-50 hover:text-red-600 cursor-pointer transition-all duration-200 rounded-lg">
-                    Logout
-                  </li>
-                </ul>
+                <div className="absolute hidden group-hover:block right-0 top-0 pt-14 z-50">
+                  <ul className="w-40 bg-white rounded-2xl border border-slate-100 shadow-2xl p-2">
+                    <li
+                      onClick={logout}
+                      className="px-4 py-3 rounded-xl text-slate-700 hover:bg-red-50 hover:text-red-600 cursor-pointer font-medium transition"
+                    >
+                      Logout
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
+      </header>
+
+      {/* Dashboard Body */}
+      <div className="flex w-full">
+        {/* Sidebar */}
+        <aside className="w-20 sm:w-64 min-h-[calc(100vh-80px)] bg-white/90 backdrop-blur-xl border-r border-slate-200 shadow-lg flex-shrink-0">
+          <ul className="flex flex-col gap-3 p-3 sm:p-4">
+            <NavLink
+              to="/dashboard/add-job"
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 sm:px-5 py-3 rounded-2xl font-semibold transition-all duration-300 ${
+                  isActive
+                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-200"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`
+              }
+            >
+              <img className="w-5 h-5 shrink-0" src={assets.add_icon} alt="" />
+              <span className="max-sm:hidden">Add Job</span>
+            </NavLink>
+
+            <NavLink
+              to="/dashboard/manage-jobs"
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 sm:px-5 py-3 rounded-2xl font-semibold transition-all duration-300 ${
+                  isActive
+                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-200"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`
+              }
+            >
+              <img className="w-5 h-5 shrink-0" src={assets.home_icon} alt="" />
+              <span className="max-sm:hidden">Manage Jobs</span>
+            </NavLink>
+
+            <NavLink
+              to="/dashboard/view-applications"
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 sm:px-5 py-3 rounded-2xl font-semibold transition-all duration-300 ${
+                  isActive
+                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-200"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`
+              }
+            >
+              <img
+                className="w-5 h-5 shrink-0"
+                src={assets.person_tick_icon}
+                alt=""
+              />
+              <span className="max-sm:hidden">View Applications</span>
+            </NavLink>
+          </ul>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6">
+          <Outlet />
+        </main>
       </div>
-
-      <div className="flex items-start">
-        {/* left sidebar with option to add job,manage job , view applications */}
-        <div className="inline-block min-h-screen border-r-2">
-            <ul className="flex flex-col items-start pt-5 text-gray-800">
-                <NavLink className={({isActive})=> `flex items-center p-3 sm:px-6 gap-2 w-full hover:bg-gray-100 ${isActive && 'bg-blue-100 border-r-4 border-blue-500'}`} to={'/dashboard/add-job'}>
-                  <img className="min-w-4" src={assets.add_icon} alt="" />
-                  <p className='max-sm:hidden'>Add Job</p>
-                </NavLink>
-
-                   <NavLink className={({isActive})=> `flex items-center p-3 sm:px-6 gap-2 w-full hover:bg-gray-100 ${isActive && 'bg-blue-100 border-r-4 border-blue-500'}`} to={'/dashboard/manage-jobs'}>
-                  <img className="min-w-4" src={assets.home_icon} alt="" />
-                  <p className='max-sm:hidden'>Manage Jobs</p>
-                </NavLink>
-
-                   <NavLink className={({isActive})=> `flex items-center p-3 sm:px-6 gap-2 w-full hover:bg-gray-100 ${isActive && 'bg-blue-100 border-r-4 border-blue-500'}`} to={'/dashboard/view-applications'}>
-                  <img className="min-w-4" className='max-sm:hidden' src={assets.person_tick_icon} alt="" />
-                  <p className='max-sm:hidden'>View Applications</p>
-                </NavLink>
-            </ul>
-        </div>
-
-        <div>
-            <Outlet/>
-        </div>
-        
-      </div>
-
-     
     </div>
   );
 };

@@ -1,27 +1,83 @@
 import { useContext, useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import moment from "moment";
 
 import { AppContext } from "../context/App.Context";
 import Loading from "../components/Loading";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import axios from "axios";
+import { toast } from "react-toastify";
+import { useAuth } from "@clerk/clerk-react";
 
 const ApplyJob = () => {
   const { id } = useParams();
-  const { jobs } = useContext(AppContext);
 
+  const {getToken} = useAuth()
+
+  const navigate = useNavigate()
   const [JobData, setJobData] = useState(null);
+  const [isAlreadyApplied , setIsAlreadyApplied]= useState(false)
+  const { jobs , backendUrl , userData , userApplications , fetchUserApplications } = useContext(AppContext);
+
+  const fetchJob = async () => {
+    try {
+         const {data} = await axios.get(backendUrl + `/api/jobs/${id}`)
+    if (data.success){
+      setJobData(data.job)
+    } else{
+      toast.error(data.message)
+    }
+      
+    } catch (error) {
+      toast.error(error.message)
+    }
+  }
+
+  const applyHandler =  async () => {
+
+    try {
+      if (!userData) {
+        return toast.error('login to apply for jobs')
+      }
+
+      if (!userData.resume) {
+        navigate('/applications')
+        return  toast.error('Upload resume to apply')
+      }
+
+      const  token = await getToken()
+
+      const {data} = await axios.post(backendUrl + '/api/users/apply' , 
+        {jobId : JobData._id},
+        {headers : {Authorization :`Bearer ${token}`}}
+      )
+      if (data.success){
+        toast.success(data.message)
+        fetchUserApplications()
+      } else{
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.message)
+    }
+  }
+
+  const checkAlreadyApplied = () =>{
+    const  hasApplied = userApplications.some(item  => item.jobId._id === JobData._id)
+    setIsAlreadyApplied(hasApplied)
+  }
+
+  useEffect(()=>{
+    if(userApplications.length > 0 && JobData){
+      checkAlreadyApplied()
+    }
+
+  },[JobData , userApplications , id ])
 
   useEffect(() => {
-    if (jobs && jobs.length > 0) {
-      const data = jobs.find((job) => job._id === id);
-
-      if (data) {
-        setJobData(data);
-      }
-    }
-  }, [id, jobs]);
+    fetchJob()
+  }, [id]);
 
   return JobData ? (
     <div className="min-h-screen flex flex-col">
@@ -76,8 +132,8 @@ const ApplyJob = () => {
               </div>
 
               <div className="flex flex-col items-start lg:items-end gap-4">
-                <button className="px-10 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-lg hover:shadow-blue-300 hover:scale-105 transition-all duration-300">
-                  Apply Now →
+                <button onClick={applyHandler} className="px-10 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-lg hover:shadow-blue-300 hover:scale-105 transition-all duration-300">
+                  {isAlreadyApplied ?  'Already Applied' : 'Apply Now →'}
                 </button>
 
                 <p className="text-sm text-gray-500">
@@ -102,7 +158,7 @@ const ApplyJob = () => {
               />
 
               <button className="mt-8 px-10 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-lg hover:shadow-blue-300 hover:scale-105 transition-all duration-300">
-                Apply Now →
+               {isAlreadyApplied ?  'Already Applied' : 'Apply Now →'}
               </button>
             </div>
 
@@ -118,7 +174,12 @@ const ApplyJob = () => {
                     (job) =>
                       job.companyId?._id === JobData.companyId?._id &&
                       job._id !== JobData._id
-                  )
+                  ).filter( job =>{
+                    // set of applied jobIds
+                    const appliedJobsIds = new Set(userApplications.map(app => app.jobId && app.jobId._id))
+                    //return  true if the user has not already applied fro this  job
+                    return !appliedJobsIds.has(job._id)
+                  })
                   .slice(0, 3)
                   .map((job) => (
                     <div
@@ -150,8 +211,8 @@ const ApplyJob = () => {
                       </p>
 
                       <div className="flex gap-3 mt-5">
-                        <button className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium shadow-sm transition">
-                          Apply now
+                        <button onClick={applyHandler} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium shadow-sm transition">
+                          { isAlreadyApplied ?  'Already Applied' : 'Apply Now →'}
                         </button>
 
                         <Link
